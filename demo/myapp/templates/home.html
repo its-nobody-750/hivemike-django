@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 style="font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; margin: 0;">Dashboard</h1>
+    <p style="color: rgba(255,255,255,0.35); font-size: 0.85rem; margin: 4px 0 0;">Command center &mdash; {{ total_todos }} total tasks</p>
+  </div>
+  <a href="{% url 'Todos' %}" class="btn btn-primary d-flex align-items-center" style="gap: 6px;">
+    <span class="material-icons" style="font-size: 1.1rem;">add</span> New Task
+  </a>
+</div>
+
+<div class="d-flex mb-4" style="gap: 1rem;">
+  <div class="card p-4 text-center" style="flex: 1;">
+    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); margin-bottom: 0.5rem;">Total</div>
+    <div style="font-size: 2.5rem; font-weight: 800; color: #fff; line-height: 1;">{{ total_todos }}</div>
+  </div>
+  <div class="card p-4 text-center" style="flex: 1; border-color: rgba(0,212,255,0.15);">
+    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(0,212,255,0.5); margin-bottom: 0.5rem;">Active</div>
+    <div style="font-size: 2.5rem; font-weight: 800; color: #00d4ff; line-height: 1;">{{ pending_todos }}</div>
+  </div>
+  <div class="card p-4 text-center" style="flex: 1; border-color: rgba(123,47,247,0.15);">
+    <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(123,47,247,0.5); margin-bottom: 0.5rem;">Completed</div>
+    <div style="font-size: 2.5rem; font-weight: 800; color: #7b2ff7; line-height: 1;">{{ completed_todos }}</div>
+  </div>
+  <div class="card p-4 d-flex flex-column align-items-center justify-content-center" style="flex: 0 0 140px;">
+    <svg width="80" height="80" viewBox="0 0 80 80" style="transform: rotate(-90deg);">
+      <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6"/>
+      <circle cx="40" cy="40" r="34" fill="none" stroke="url(#ringGrad)" stroke-width="6"
+        stroke-dasharray="{{ completion_rate }} {{ 100|add:"-completion_rate" }}"
+        stroke-dashoffset="0" stroke-linecap="round"
+        style="transition: stroke-dasharray 0.6s ease;"/>
+      <defs>
+        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00d4ff"/>
+          <stop offset="100%" stop-color="#7b2ff7"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div style="font-size: 0.7rem; color: rgba(255,255,255,0.3); margin-top: 8px;">{{ completion_rate }}% done</div>
+  </div>
+</div>
+
+<div class="d-flex mb-4" style="gap: 1rem;">
+  <div class="card" style="flex: 1; padding: 1.25rem;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 1rem;">
+      <span class="material-icons" style="font-size: 1rem; color: #00d4ff;">calendar_month</span>
+      <span style="font-weight: 600; font-size: 0.8rem; letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255,255,255,0.6);">{{ current_month }}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center;">
+      {% for abbr in "SMTWTFS" %}
+      <div style="font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.5px; color: rgba(255,255,255,0.2); padding: 4px 0;">{{ abbr }}</div>
+      {% endfor %}
+      {% for week in calendar_weeks %}
+        {% for d in week %}
+          {% if d.day %}
+          <div style="padding: 6px 0; border-radius: 8px; font-size: 0.8rem; font-weight: 500;
+            {% if d.is_today %}background: linear-gradient(135deg, #00d4ff, #7b2ff7); color: #fff; box-shadow: 0 2px 8px rgba(0,212,255,0.3);
+            {% else %}color: rgba(255,255,255,0.7);{% endif %}
+            {% if d.has_task and not d.is_today %}position: relative;{% endif %}">
+            {{ d.day }}
+            {% if d.has_task and not d.is_today %}
+            <div style="position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: #00d4ff; box-shadow: 0 0 6px rgba(0,212,255,0.6);"></div>
+            {% endif %}
+          </div>
+          {% else %}
+          <div></div>
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" style="flex: 1; padding: 1.25rem;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 1rem;">
+      <span class="material-icons" style="font-size: 1rem; color: #7b2ff7;">bar_chart</span>
+      <span style="font-weight: 600; font-size: 0.8rem; letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255,255,255,0.6);">Activity &mdash; This Month</span>
+    </div>
+    {% if chart_days %}
+      {% for day in chart_days %}
+      <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+        <div style="font-size: 0.65rem; color: rgba(255,255,255,0.3); min-width: 24px;">{{ day.day|slice:"8:10" }}</div>
+        <div style="flex: 1; height: 14px; background: rgba(255,255,255,0.04); border-radius: 100px; overflow: hidden;">
+          <div style="height: 100%; width: {% widthratio day.count chart_max 100 %}%; background: linear-gradient(90deg, #00d4ff, #7b2ff7); border-radius: 100px; transition: width 0.4s ease;"></div>
+        </div>
+        <div style="font-size: 0.65rem; color: rgba(255,255,255,0.4); min-width: 16px; text-align: right;">{{ day.count }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div style="text-align: center; padding: 2rem 0; color: rgba(255,255,255,0.15); font-size: 0.85rem;">No activity this month</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="d-flex mb-4" style="gap: 1rem;">
+  <div class="card" style="flex: 1; padding: 0; overflow: hidden;">
+    <div style="padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; align-items: center; gap: 10px;">
+      <span class="material-icons" style="font-size: 1rem; color: #00d4ff;">schedule</span>
+      <span style="font-weight: 600; font-size: 0.8rem; letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255,255,255,0.6);">Recent Activity</span>
+    </div>
+    <div style="padding: 0.25rem 1.25rem;">
+      {% for todo in recent_todos %}
+      <div style="display: flex; align-items: center; gap: 12px; padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.03);">
+        <span class="material-icons" style="font-size: 1rem; color: {% if todo.completed %}#7b2ff7{% else %}#00d4ff{% endif %};">{% if todo.completed %}check_circle{% else %}radio_button_unchecked{% endif %}</span>
+        <div style="flex: 1;">
+          <div style="font-size: 0.85rem; font-weight: 500; color: #e0e4f0; {% if todo.completed %}text-decoration: line-through; opacity: 0.5;{% endif %}">{{ todo.title }}</div>
+          <div style="font-size: 0.7rem; color: rgba(255,255,255,0.25);">{{ todo.created_at|date:"M j" }}</div>
+        </div>
+        <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 0.2rem 0.6rem; border-radius: 100px; background: {% if todo.completed %}rgba(123,47,247,0.1); color: #7b2ff7{% else %}rgba(0,212,255,0.08); color: #00d4ff{% endif %}; font-weight: 600;">{% if todo.completed %}Done{% else %}Active{% endif %}</span>
+      </div>
+      {% empty %}
+      <div style="text-align: center; padding: 2rem 0; color: rgba(255,255,255,0.15); font-size: 0.85rem;">No missions logged yet</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card" style="flex: 1; padding: 0; overflow: hidden;">
+    <div style="padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; align-items: center; gap: 10px;">
+      <span class="material-icons" style="font-size: 1rem; color: #00d4ff;">event</span>
+      <span style="font-weight: 600; font-size: 0.8rem; letter-spacing: 0.5px; text-transform: uppercase; color: rgba(255,255,255,0.6);">Upcoming (7 days)</span>
+    </div>
+    <div style="padding: 0.25rem 1.25rem;">
+      {% for todo in upcoming_todos %}
+      <div style="display: flex; align-items: center; gap: 12px; padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.03);">
+        <span class="material-icons" style="font-size: 1rem; color: #ff6b6b;">event</span>
+        <div style="flex: 1;">
+          <div style="font-size: 0.85rem; font-weight: 500; color: #e0e4f0;">{{ todo.title }}</div>
+          <div style="font-size: 0.7rem; color: rgba(255,255,255,0.35);">Due {{ todo.due_date|date:"M j" }}</div>
+        </div>
+        <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 0.2rem 0.6rem; border-radius: 100px;
+          {% if todo.due_date == today %}background: rgba(255,107,107,0.15); color: #ff6b6b;
+          {% else %}background: rgba(0,212,255,0.08); color: #00d4ff;{% endif %} font-weight: 600;">
+          {% if todo.due_date == today %}Due Today{% else %}{{ todo.due_date|timeuntil }}{% endif %}
+        </span>
+      </div>
+      {% empty %}
+      <div style="text-align: center; padding: 2rem 0; color: rgba(255,255,255,0.15); font-size: 0.85rem;">No tasks due soon</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
